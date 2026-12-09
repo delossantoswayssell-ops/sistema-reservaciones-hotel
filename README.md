@@ -16,11 +16,9 @@ Necesitas Node.js 20+, una cuenta de Netlify y una base de datos Turso/libSQL. C
 | `TURSO_DATABASE_URL` | URL `libsql://...` de tu base |
 | `TURSO_AUTH_TOKEN` | Token de acceso de Turso |
 | `SESSION_SECRET` | Secreto aleatorio de al menos 32 caracteres |
-| `HOTEL_ADMIN_PASSWORD` | Contraseña inicial única, mínimo 12 caracteres |
-| `HOTEL_RECEPTION_PASSWORD` | Contraseña inicial única, mínimo 12 caracteres |
-| `HOTEL_GUEST_PASSWORD` | Contraseña inicial única, mínimo 12 caracteres |
+No compartas ni subas el token o el secreto a Git. Puedes generar un secreto local con `openssl rand -base64 48`.
 
-No compartas ni subas los tokens o contraseñas a Git. Puedes generar un secreto local con `openssl rand -base64 48`. Las contraseñas iniciales se aplican solo al crear las cuentas por primera vez; se almacenan con scrypt. Los usuarios sembrados son `admin`, `recepcion` y `huesped`.
+Usuarios disponibles: `admin`, `recepcion` y `huesped`. Los tres usan la contraseña `wayssell01010`. Cada inicio local restablece estas tres cuentas; en Netlify, la base Turso las normaliza al inicializar la función.
 
 Desde esta carpeta del proyecto, instala dependencias, autoriza Netlify en el navegador y vincula el sitio:
 

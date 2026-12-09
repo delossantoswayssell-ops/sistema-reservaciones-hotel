@@ -51,21 +51,19 @@ function toast(message) {
 
 function showLogin() {
   appState.user = null;
-  $('#workspace').classList.add('hidden');
-  $('#login-view').classList.remove('hidden');
+  $('#app').hidden = true;
+  $('#loginScreen').hidden = false;
 }
 
 function enterWorkspace(user) {
   appState.user = user;
-  $('#login-view').classList.add('hidden');
-  $('#workspace').classList.remove('hidden');
-  $('#user-name').textContent = user.username;
-  $('#user-role').textContent = user.role;
-  $('#avatar').textContent = user.username.slice(0, 1).toUpperCase();
-  $('#navigation').innerHTML = (roleSections[user.role] || []).map(([id, title]) =>
-    `<button class="nav-item" data-section="${id}">${title}</button>`
+  $('#loginScreen').hidden = true;
+  $('#app').hidden = false;
+  $('#subtitle').textContent = `${user.role} · Sistema de gestión hotelera`;
+  $('#nav').innerHTML = (roleSections[user.role] || []).map(([id, title]) =>
+    `<button class="nav-item" data-section="${id}"><span>${title}</span></button>`
   ).join('');
-  $('#navigation').onclick = (event) => {
+  $('#nav').onclick = (event) => {
     const button = event.target.closest('[data-section]');
     if (button) renderSection(button.dataset.section);
   };
@@ -76,8 +74,19 @@ function renderSection(section) {
   appState.section = section;
   appState.report = null;
   $$('.nav-item').forEach((button) => button.classList.toggle('active', button.dataset.section === section));
-  $('#section-kicker').textContent = appState.user.role.toUpperCase();
-  $('#page-title').textContent = labels[section] || 'Sistema';
+  $('.eyebrow').textContent = `ROYAL HOTEL / ${appState.user.role.toUpperCase()}`;
+  $('#viewTitle').textContent = labels[section] || 'Sistema';
+  $('#viewDesc').textContent = {
+    dashboard: 'Resumen operativo y actividad reciente del hotel.',
+    guests: 'Información de contacto y documentos registrados.',
+    rooms: 'Control de tipos, tarifas y estado operativo.',
+    reservations: 'Consulta estancias y controla estados de reservación.',
+    reports: 'Visualiza información operativa y exporta resultados.',
+    files: 'Protege los datos y administra archivos exportados.',
+    users: 'Crea cuentas y controla el acceso al sistema.',
+    'my-reservation': 'Reservaciones vinculadas a tu cuenta.'
+  }[section] || '';
+  $('#toolbar').innerHTML = '';
   const content = $('#content');
   content.innerHTML = '';
   if (section === 'dashboard') return renderDashboard(content);
@@ -381,7 +390,7 @@ async function openRecordDialog(type, record = {}) {
     if (!appState.cache.guests) appState.cache.guests = await api('/api/guests');
     if (type === 'reservation' && !appState.cache.rooms) appState.cache.rooms = await api('/api/rooms');
   }
-  const dialog = $('#record-dialog');
+  const dialog = $('#modal');
   const isEdit = Boolean(record.id);
   const title = { guest: 'Huésped', room: 'Habitación', reservation: 'Reservación', user: 'Usuario nuevo' }[type];
   let fields = '';
@@ -411,21 +420,16 @@ async function openRecordDialog(type, record = {}) {
     <label>Vincular a Huésped<select name="guest_id" required><option value="">Selecciona el huésped</option>
       ${(appState.cache.guests || []).map((guest) => `<option value="${guest.id}">${escapeHtml(guest.name)} · ${escapeHtml(guest.document)}</option>`).join('')}</select></label>
     <p class="hint">Para rangos distintos de Huésped, no se guardará el vínculo seleccionado.</p>`;
-  dialog.innerHTML = `<div class="dialog-head"><h2>${isEdit ? 'Editar' : 'Agregar'} ${title.toLocaleLowerCase()}</h2>
-    <button class="dialog-close" type="button" aria-label="Cerrar">×</button></div>
-    <form class="dialog-form">${fields}<p class="form-error" id="dialog-error" role="alert"></p>
-      <div class="dialog-actions"><button class="secondary-button" type="button" data-cancel>Cancelar</button>
-      <button class="primary-button" type="submit">Guardar</button></div></form>`;
-  dialog.showModal();
-  $('.dialog-close', dialog).onclick = () => dialog.close();
-  $('[data-cancel]', dialog).onclick = () => dialog.close();
+  $('#modalTitle').textContent = `${isEdit ? 'Editar' : 'Agregar'} ${title.toLocaleLowerCase()}`;
+  $('#formFields').innerHTML = `${fields}<p class="form-error" id="dialog-error" role="alert"></p>`;
+  dialog.classList.remove('hidden');
   const roleSelect = $('select[name="role"]', dialog);
   if (roleSelect) roleSelect.onchange = () => {
     const guestSelect = $('select[name="guest_id"]', dialog);
     guestSelect.disabled = roleSelect.value !== 'Huésped';
     guestSelect.required = roleSelect.value === 'Huésped';
   };
-  $('form', dialog).onsubmit = async (event) => {
+  $('#recordForm').onsubmit = async (event) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const payload = Object.fromEntries(formData.entries());
@@ -436,12 +440,17 @@ async function openRecordDialog(type, record = {}) {
     const endpoint = type === 'user' ? '/api/users' : `/api/${type === 'guest' ? 'guests' : type === 'room' ? 'rooms' : 'reservations'}${isEdit ? `/${record.id}` : ''}`;
     try {
       await api(endpoint, { method: isEdit ? 'PUT' : 'POST', body: JSON.stringify(payload) });
-      dialog.close();
+      closeRecordDialog();
       toast(`${title} ${isEdit ? 'actualizado' : 'agregado'} correctamente.`);
       appState.cache = {};
       renderSection(appState.section);
     } catch (error) { $('#dialog-error', dialog).textContent = error.message; }
   };
+}
+
+function closeRecordDialog() {
+  $('#modal').classList.add('hidden');
+  $('#recordForm').reset();
 }
 
 function options(values, selected) {
@@ -458,9 +467,9 @@ async function removeRecord(resource, id, confirmation) {
   } catch (error) { toast(error.message); }
 }
 
-$('#login-form').addEventListener('submit', async (event) => {
+$('#loginForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  $('#login-error').textContent = '';
+  $('#loginError').textContent = '';
   const form = new FormData(event.currentTarget);
   try {
     const result = await api('/api/login', {
@@ -468,16 +477,27 @@ $('#login-form').addEventListener('submit', async (event) => {
       body: JSON.stringify({ username: form.get('username'), password: form.get('password') })
     });
     enterWorkspace(result.user);
-  } catch (error) { $('#login-error').textContent = error.message; }
+  } catch (error) { $('#loginError').textContent = error.message; }
 });
 
-$('#logout-button').addEventListener('click', async () => {
+$('#logout').addEventListener('click', async () => {
   try { await api('/api/logout', { method: 'POST', body: '{}' }); } catch (error) { toast(error.message); }
   showLogin();
 });
 
-$('#record-dialog').addEventListener('click', (event) => {
-  if (event.target === $('#record-dialog')) $('#record-dialog').close();
+$('#close').addEventListener('click', closeRecordDialog);
+
+$('#modal').addEventListener('click', (event) => {
+  if (event.target === $('#modal')) closeRecordDialog();
 });
+
+$('#backup').addEventListener('click', async () => {
+  try {
+    await api('/api/backups', { method: 'POST' });
+    toast('Respaldo creado correctamente.');
+  } catch (error) { toast(error.message); }
+});
+
+$('#saved').addEventListener('click', () => renderSection('files'));
 
 api('/api/me').then(({ user }) => enterWorkspace(user)).catch(() => showLogin());

@@ -2,51 +2,183 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#153b55">
-  <title>Hotelia | Gestión hotelera</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js?v=2" defer></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#681329">
+  <title>Royal Hotel | Gestión hotelera</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    [hidden] { display: none !important; }
+
+    .login-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(135deg, #292321, #681329);
+    }
+
+    .login-card {
+      width: min(100%, 420px);
+      background: #fff9ef;
+      color: #292321;
+      padding: 34px;
+      border-radius: 18px;
+      box-shadow: 0 18px 55px #0005;
+    }
+
+    .login-crown {
+      text-align: center;
+      color: #b38a35;
+      font-size: 42px;
+    }
+
+    .login-card h1 {
+      text-align: center;
+      margin: 8px 0;
+    }
+
+    .login-card p {
+      text-align: center;
+      margin: 0 0 24px;
+    }
+
+    .login-card label {
+      display: block;
+      font-weight: 600;
+      margin: 14px 0;
+    }
+
+    .login-card input {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 7px;
+      padding: 12px;
+      border: 1px solid #c9bda9;
+      border-radius: 8px;
+      font: inherit;
+    }
+
+    .login-card button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border: 0;
+      border-radius: 8px;
+      background: #681329;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #loginError {
+      min-height: 20px;
+      color: #a32121;
+      margin-top: 12px;
+    }
+
+    .logout-button {
+      margin-left: 8px;
+    }
+  </style>
 </head>
 <body>
-  <main id="app">
-    <section class="login-shell" id="login-view">
-      <div class="login-card">
-        <div class="brand-mark" aria-hidden="true">H</div>
-        <p class="eyebrow">HOTELIA · GESTIÓN HOTELERA</p>
-        <h1>Bienvenido</h1>
-        <p class="muted">Inicia sesión para continuar al sistema.</p>
-        <form id="login-form" class="stack-form">
-          <label>Usuario<input name="username" autocomplete="username" required autofocus></label>
-          <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
-          <button class="primary-button wide" type="submit">Iniciar sesión</button>
-          <p class="form-error" id="login-error" role="alert"></p>
-        </form>
-      </div>
-      <p class="login-footer">Administración de estancias · Plataforma local</p>
-    </section>
 
-    <section id="workspace" class="workspace hidden">
-      <aside class="sidebar">
-        <a class="brand" href="#" aria-label="Hotelia, inicio">
-          <span class="brand-mark small">H</span><span>Hotelia<small>OPERACIONES</small></span>
-        </a>
-        <nav id="navigation" aria-label="Navegación principal"></nav>
-        <div class="sidebar-bottom">
-          <div class="user-summary"><span class="avatar" id="avatar">U</span><span><strong id="user-name"></strong><small id="user-role"></small></span></div>
-          <button class="logout-button" id="logout-button">Cerrar sesión</button>
+<div id="loginScreen" class="login-screen">
+  <section class="login-card">
+    <div class="login-crown">♛</div>
+    <h1>Royal Hotel</h1>
+    <p>Sistema de gestión hotelera</p>
+
+    <form id="loginForm">
+      <label>Usuario
+        <input id="loginUser" name="username"
+          autocomplete="username" required>
+      </label>
+
+      <label>Contraseña
+        <input id="loginPassword" name="password"
+          type="password" autocomplete="current-password" required>
+      </label>
+
+      <button id="loginButton" type="submit">
+        Iniciar sesión
+      </button>
+
+      <div id="loginError" role="alert"></div>
+    </form>
+  </section>
+</div>
+
+<div id="app" hidden>
+
+  <header>
+    <div class="brandmark">♛</div>
+
+    <div class="brandcopy">
+      <h1 id="brand">Royal Hotel</h1>
+      <p id="subtitle">Sistema de gestión hotelera</p>
+    </div>
+
+    <div class="headeractions">
+      <button id="saved">◷ Archivos guardados</button>
+      <button id="backup" class="primary">＋ Crear respaldo</button>
+      <button id="logout" class="logout-button">
+        Cerrar sesión
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <aside>
+      <div class="navtitle">ADMINISTRACIÓN</div>
+      <nav id="nav"></nav>
+
+      <div class="sidefoot">
+        <span class="crown">♛</span>
+        <strong>Excelencia en cada detalle</strong>
+        <small>Panel de gestión · RA6.3</small>
+      </div>
+    </aside>
+
+    <main>
+      <div class="pagehead">
+        <div>
+          <span class="eyebrow">ROYAL HOTEL / ADMINISTRACIÓN</span>
+          <h2 id="viewTitle"></h2>
+          <p id="viewDesc"></p>
         </div>
-      </aside>
-      <section class="main-panel">
-        <header class="topbar">
-          <div><p class="eyebrow" id="section-kicker">OPERACIONES</p><h1 id="page-title">Resumen</h1></div>
-          <div class="topbar-meta"><span class="status-dot"></span> Sistema local seguro</div>
-        </header>
-        <main id="content" class="content" tabindex="-1"></main>
-      </section>
-    </section>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <dialog id="record-dialog" class="record-dialog"></dialog>
-  </main>
+
+        <div id="toolbar" class="actions"></div>
+      </div>
+
+      <div id="content"></div>
+    </main>
+
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modalbox">
+      <div class="modalhead">
+        <h2 id="modalTitle">Nuevo registro</h2>
+        <button id="close" class="x" aria-label="Cerrar">×</button>
+      </div>
+
+      <form id="recordForm">
+        <div id="formFields" class="formgrid"></div>
+        <button class="primary submit" type="submit">
+          Guardar registro
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+</div>
+
+<script src="app.js?v=3"></script>
 </body>
 </html>

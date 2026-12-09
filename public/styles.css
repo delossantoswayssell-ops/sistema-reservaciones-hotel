@@ -141,3 +141,80 @@ tbody tr:hover { background: #fbfcfd; }
   .panel { border: 0; }
   th, td { padding: 8px; }
 }
+
+/* Royal Hotel application shell */
+#app > header {
+  height: 86px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  background: #fffdf8;
+  border-bottom: 1px solid #e8dfd1;
+  box-shadow: 0 3px 18px #35251a08;
+}
+.brandmark {
+  width: 48px;
+  height: 48px;
+  margin-right: 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #681329;
+  color: #d8b967;
+  font-size: 28px;
+}
+.brandcopy { min-width: 210px; }
+.brandcopy h1 { margin: 0; color: #681329; font-family: Georgia, serif; font-size: 24px; }
+.brandcopy p { margin: 3px 0 0; color: #807569; font-size: 12px; }
+.headeractions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.headeractions button { border: 1px solid #ddd3c4; border-radius: 7px; background: #fff; padding: 9px 12px; }
+.headeractions button.primary { border-color: #681329; background: #681329; color: white; }
+.layout { min-height: calc(100vh - 86px); display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+#app aside { background: #292321; color: #f8f2e8; padding: 20px 14px 16px; display: flex; flex-direction: column; }
+.navtitle { color: #a99c8d; font-size: 9px; letter-spacing: .16em; padding: 4px 12px 12px; }
+#nav { display: grid; gap: 4px; }
+#nav .nav-item { color: #d8d0c6; border-radius: 7px; padding: 12px 13px; }
+#nav .nav-item:hover, #nav .nav-item.active { color: white; background: #681329; }
+.sidefoot { margin-top: auto; display: grid; place-items: center; text-align: center; padding: 16px 8px 8px; border-top: 1px solid #ffffff12; }
+.sidefoot .crown { color: #d8b967; font-size: 24px; }
+.sidefoot strong { margin-top: 5px; font-family: Georgia, serif; font-size: 12px; }
+.sidefoot small { margin-top: 6px; color: #a99c8d; font-size: 9px; }
+#app main { min-width: 0; background: #f7f4ed; }
+.pagehead { min-height: 118px; padding: 24px clamp(20px, 4vw, 48px); display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #fff; border-bottom: 1px solid #e8dfd1; }
+.pagehead .eyebrow { display: block; margin: 0 0 5px; color: #9b7a3c; }
+.pagehead h2 { margin: 0; color: #292321; font-family: Georgia, serif; font-size: 26px; }
+.pagehead p { margin: 5px 0 0; color: #807569; font-size: 12px; }
+#content { max-width: 1380px; margin: 0 auto; padding: 28px clamp(20px, 4vw, 48px) 48px; }
+.actions { white-space: nowrap; }
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: #1e1714a8; }
+.modalbox { width: min(560px, 100%); max-height: 90vh; overflow-y: auto; background: #fffdf8; border-radius: 12px; box-shadow: 0 24px 80px #1a120e55; }
+.modalhead { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid #e8dfd1; }
+.modalhead h2 { margin: 0; font-family: Georgia, serif; }
+.modalhead .x { border: 0; background: transparent; color: #807569; font-size: 25px; }
+#recordForm { display: grid; gap: 16px; padding: 20px 22px 22px; }
+#formFields { display: grid; gap: 14px; }
+.form-grid, .formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+#recordForm .submit { justify-self: end; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 205px minmax(0, 1fr); }
+  .headeractions button:first-child { display: none; }
+}
+@media (max-width: 640px) {
+  #app > header { height: auto; min-height: 76px; padding: 10px 12px; }
+  .brandmark { width: 42px; height: 42px; }
+  .brandcopy { min-width: 0; }
+  .brandcopy h1 { font-size: 19px; }
+  .brandcopy p { display: none; }
+  .headeractions { gap: 4px; }
+  .headeractions button { padding: 8px; font-size: 11px; }
+  .headeractions .logout-button { margin: 0; }
+  .layout { display: block; }
+  #app aside { min-height: auto; padding: 8px; }
+  .navtitle, .sidefoot { display: none; }
+  #nav { display: flex; overflow-x: auto; }
+  #nav .nav-item { width: auto; white-space: nowrap; }
+  .pagehead { min-height: 92px; padding: 16px 20px; }
+  .pagehead h2 { font-size: 22px; }
+  #content { padding: 20px 15px 36px; }
+  .form-grid, .formgrid { grid-template-columns: 1fr; }
+}

@@ -111,20 +111,23 @@ function seedDemoData() {
     ))(reservations);
   }
 
-  if (db.prepare('SELECT COUNT(*) AS count FROM users').get().count === 0) {
-    const guestId = guestByDocument('DOC-1001');
-    const insertUser = db.prepare(`
-      INSERT INTO users (username, password_hash, role, guest_id) VALUES (?, ?, ?, ?)
-    `);
-    const accounts = [
-      ['admin', 'Admin123!', 'Administrador', null],
-      ['recepcion', 'Recepcion123!', 'Recepcionista', null],
-      ['huesped', 'Huesped123!', 'Huésped', guestId]
-    ];
-    db.transaction((rows) => rows.forEach(([username, password, role, linkedGuest]) =>
-      insertUser.run(username, passwordHash(password), role, linkedGuest)
-    ))(accounts);
-  }
+  const guestId = guestByDocument('DOC-1001');
+  const upsertUser = db.prepare(`
+    INSERT INTO users (username, password_hash, role, guest_id)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(username) DO UPDATE SET
+      password_hash = excluded.password_hash,
+      role = excluded.role,
+      guest_id = excluded.guest_id
+  `);
+  const accounts = [
+    ['admin', 'wayssell01010', 'Administrador', null],
+    ['recepcion', 'wayssell01010', 'Recepcionista', null],
+    ['huesped', 'wayssell01010', 'Huésped', guestId]
+  ];
+  db.transaction((rows) => rows.forEach(([username, password, role, linkedGuest]) =>
+    upsertUser.run(username, passwordHash(password), role, linkedGuest)
+  ))(accounts);
 }
 
 seedDemoData();
