@@ -52,6 +52,33 @@ function passwordMatches(password, storedHash) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+function validateSqlConsoleQuery(input) {
+  if (typeof input !== 'string' || input.length > 2000) {
+    return { error: 'La consulta debe tener menos de 2000 caracteres.' };
+  }
+  let query = input.trim();
+  if (query.endsWith(';')) query = query.slice(0, -1).trimEnd();
+  if (!/^SELECT\b/i.test(query)) {
+    return { error: 'Solo se permiten consultas SELECT de lectura.' };
+  }
+  const scan = query.replace(/'(?:''|[^'])*'/g, "''");
+  if (/[;]|--|\/\*|\*\//.test(scan)) {
+    return { error: 'No se permiten varias instrucciones ni comentarios SQL.' };
+  }
+  const sourceKeywords = [...scan.matchAll(/\b(?:FROM|JOIN)\b/gi)];
+  const sources = [...scan.matchAll(/\b(?:FROM|JOIN)\s+(?:"([^"]+)"|`([^`]+)`|\[([^\]]+)\]|([a-z_][a-z0-9_]*))/gi)];
+  const allowedTables = new Set(['guests', 'rooms', 'reservations']);
+  if (sources.length !== sourceKeywords.length ||
+      sources.some((match) => !allowedTables.has((match[1] || match[2] || match[3] || match[4]).toLowerCase()))) {
+    return { error: 'Solo puedes consultar las tablas guests, rooms y reservations.' };
+  }
+  const fromSegments = [...scan.matchAll(/\bFROM\b([\s\S]*?)(?=\bWHERE\b|\bGROUP\s+BY\b|\bHAVING\b|\bORDER\s+BY\b|\bLIMIT\b|\bUNION\b|\bEXCEPT\b|\bINTERSECT\b|$)/gi)];
+  if (fromSegments.some((match) => match[1].includes(','))) {
+    return { error: 'Relaciona las tablas con JOIN en lugar de separarlas con comas.' };
+  }
+  return { query };
+}
+
 function seedDemoData() {
   if (db.prepare('SELECT COUNT(*) AS count FROM guests').get().count === 0) {
     const addGuest = db.prepare(`
@@ -230,6 +257,20 @@ app.post('/api/logout', (req, res, next) => {
 });
 
 app.get('/api/me', requireAuth, (req, res) => res.json({ user: req.session.user }));
+
+app.post('/api/sql', requireAuth, allowRoles('Administrador'), (req, res) => {
+  const validated = validateSqlConsoleQuery(req.body?.query);
+  if (validated.error) return res.status(400).json({ error: validated.error });
+  try {
+    const statement = db.prepare(`SELECT * FROM (${validated.query}) AS sql_result LIMIT 201`);
+    if (!statement.reader) return res.status(400).json({ error: 'Solo se permiten consultas de lectura.' });
+    const result = statement.all();
+    const columns = statement.columns().map((column) => column.name);
+    res.json({ columns, rows: result.slice(0, 200), truncated: result.length > 200 });
+  } catch (error) {
+    res.status(400).json({ error: `No se pudo ejecutar la consulta: ${error.message}` });
+  }
+});
 
 app.get('/api/guests', requireAuth, allowRoles('Administrador', 'Recepcionista'), (req, res) => {
   res.json(queries.getGuests(db));

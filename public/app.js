@@ -6,7 +6,8 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const roleSections = {
   Administrador: [
     ['dashboard', 'Resumen'], ['guests', 'Huéspedes'], ['rooms', 'Habitaciones'],
-    ['reservations', 'Reservaciones'], ['reports', 'Reportes'], ['files', 'Archivos y respaldo'], ['users', 'Usuarios']
+    ['reservations', 'Reservaciones'], ['reports', 'Reportes'], ['sql', 'Consultas SQL'],
+    ['files', 'Respaldos'], ['users', 'Usuarios']
   ],
   Recepcionista: [
     ['dashboard', 'Resumen'], ['guests', 'Huéspedes'], ['rooms', 'Habitaciones'],
@@ -17,8 +18,12 @@ const roleSections = {
 
 const labels = {
   dashboard: 'Resumen', guests: 'Huéspedes', rooms: 'Habitaciones',
-  reservations: 'Reservaciones', reports: 'Reportes', files: 'Archivos y respaldo',
+  reservations: 'Reservaciones', reports: 'Reportes', sql: 'Consultas SQL', files: 'Respaldos',
   users: 'Usuarios', 'my-reservation': 'Mi Reservación'
+};
+const sectionIcons = {
+  dashboard: '⌂', guests: '♙', rooms: '▰', reservations: '▦',
+  reports: '▥', sql: '▤', files: '⬡', users: '♧', 'my-reservation': '▣'
 };
 
 async function api(url, options = {}) {
@@ -59,13 +64,18 @@ function enterWorkspace(user) {
   appState.user = user;
   $('#loginScreen').hidden = true;
   $('#app').hidden = false;
-  $('#subtitle').textContent = `${user.role} · Sistema de gestión hotelera`;
+  $('#userLabel').textContent = user.role;
+  $('#userAvatar').textContent = user.username.slice(0, 1).toUpperCase();
   $('#nav').innerHTML = (roleSections[user.role] || []).map(([id, title]) =>
-    `<button class="nav-item" data-section="${id}"><span>${title}</span></button>`
+    `<button class="nav-item" data-section="${id}"><span class="nav-icon" aria-hidden="true">${sectionIcons[id]}</span><span>${id === 'dashboard' ? 'Inicio' : title}</span></button>`
   ).join('');
   $('#nav').onclick = (event) => {
     const button = event.target.closest('[data-section]');
     if (button) renderSection(button.dataset.section);
+  };
+  $('[data-home]').onclick = (event) => {
+    event.preventDefault();
+    renderSection(roleSections[user.role]?.[0]?.[0] || 'dashboard');
   };
   renderSection(roleSections[user.role]?.[0]?.[0] || 'dashboard');
 }
@@ -82,7 +92,8 @@ function renderSection(section) {
     rooms: 'Control de tipos, tarifas y estado operativo.',
     reservations: 'Consulta estancias y controla estados de reservación.',
     reports: 'Visualiza información operativa y exporta resultados.',
-    files: 'Protege los datos y administra archivos exportados.',
+    sql: 'Explora datos del hotel con consultas de solo lectura.',
+    files: 'Protege los datos y administra respaldos y archivos exportados.',
     users: 'Crea cuentas y controla el acceso al sistema.',
     'my-reservation': 'Reservaciones vinculadas a tu cuenta.'
   }[section] || '';
@@ -94,6 +105,7 @@ function renderSection(section) {
   if (section === 'rooms') return loadAndRender('rooms', '/api/rooms', renderRooms);
   if (section === 'reservations') return loadAndRender('reservations', '/api/reservations', renderReservations);
   if (section === 'reports') return renderReportsHome(content);
+  if (section === 'sql') return renderSqlConsole(content);
   if (section === 'files') return renderFiles(content);
   if (section === 'users') return loadAndRender('users', '/api/users', renderUsers);
   if (section === 'my-reservation') return loadAndRender('reservations', '/api/reservations', renderMyReservation);
@@ -193,10 +205,18 @@ function renderRooms(content, rows) {
 }
 
 function roomTable(rows) {
-  return tableMarkup(['Número', 'Tipo', 'Precio / noche', 'Estado', 'Acciones'], rows.map((row) => `
-    <tr><td><strong>${escapeHtml(row.number)}</strong></td><td>${escapeHtml(row.type)}</td><td>${currency(row.price)}</td>
-    <td>${statusBadge(row.status)}</td><td class="actions"><button class="icon-button" data-action="edit" data-id="${row.id}">Editar</button>
-    <button class="icon-button" data-action="delete" data-id="${row.id}">Eliminar</button></td></tr>`).join(''));
+  if (!rows.length) return '<div class="panel table-empty">No hay habitaciones para mostrar.</div>';
+  return `<div class="room-grid">${rows.map((row) => `
+    <article class="room-card">
+      <div class="room-art" aria-hidden="true"><span>♜</span></div>
+      <div class="room-card-body">
+        <div class="room-card-title"><div><span class="room-kicker">HABITACIÓN ${escapeHtml(row.number)}</span>
+          <h3>${escapeHtml(row.type)}</h3></div>${statusBadge(row.status)}</div>
+        <strong class="room-price">${currency(row.price)} <small>/ noche</small></strong>
+        <div class="room-actions"><button class="secondary-button" data-action="edit" data-id="${row.id}">Ver / editar</button>
+          <button class="icon-button" data-action="delete" data-id="${row.id}">Eliminar</button></div>
+      </div>
+    </article>`).join('')}</div>`;
 }
 
 function currency(value) {
@@ -264,6 +284,86 @@ function renderReportsHome(content) {
     const button = event.target.closest('[data-report]');
     if (button) await showReport(button.dataset.report);
   };
+}
+
+function renderSqlConsole(content) {
+  const presets = [
+    ['Huéspedes recientes', 'Consulta el directorio de huéspedes.',
+      'SELECT id, name, document, phone, email FROM guests ORDER BY created_at DESC LIMIT 10'],
+    ['Reservaciones recientes', 'Huésped, habitación y fechas de estancia.',
+      'SELECT r.id, g.name AS huesped, rm.number AS habitacion, r.check_in, r.check_out, r.status FROM reservations r JOIN guests g ON g.id = r.guest_id JOIN rooms rm ON rm.id = r.room_id ORDER BY r.check_in DESC LIMIT 10'],
+    ['Estado de habitaciones', 'Consulta disponibilidad y tarifas.',
+      'SELECT number, type, status, price FROM rooms ORDER BY number']
+  ];
+  content.innerHTML = `${pageHeading('Explorador de datos', 'Consultas de solo lectura para huéspedes, habitaciones y reservaciones.')}
+    <div class="sql-layout">
+      <section class="sql-library">
+        <div class="sql-panel-title"><span aria-hidden="true">▤</span> Consultas guardadas</div>
+        <div class="sql-presets">${presets.map(([title, description, query], index) => `
+          <button class="sql-preset" type="button" data-query-index="${index}">
+            <span class="sql-preset-icon" aria-hidden="true">✓</span>
+            <span><strong>${title}</strong><small>${description}</small></span>
+          </button>`).join('')}</div>
+        <p class="sql-safety">Acceso de lectura. Solo permite consultar huéspedes, habitaciones y reservaciones; máximo 200 filas.</p>
+      </section>
+      <section class="sql-workspace">
+        <div class="sql-editor-bar"><span><i></i><i></i><i></i> Consulta personalizada</span>
+          <button id="sqlRun" class="primary-button" type="button">▶ Ejecutar</button></div>
+        <label class="sr-only" for="sqlEditor">Consulta SQL de solo lectura</label>
+        <div class="sql-editor-frame"><pre id="sqlLines" aria-hidden="true"></pre>
+          <textarea id="sqlEditor" spellcheck="false" autocapitalize="off" autocomplete="off">${escapeHtml(presets[0][2])}</textarea></div>
+        <div id="sqlStatus" class="sql-status" role="status">Lista para ejecutar · Solo se permiten consultas SELECT.</div>
+        <div class="sql-results">
+          <div class="sql-panel-title"><span aria-hidden="true">▦</span> Resultados</div>
+          <div id="sqlResult" class="sql-result-empty">Ejecuta una consulta para ver los resultados.</div>
+        </div>
+      </section>
+    </div>`;
+  content.onclick = async (event) => {
+    const presetButton = event.target.closest('[data-query-index]');
+    if (presetButton) {
+      $('#sqlEditor').value = presets[Number(presetButton.dataset.queryIndex)][2];
+      syncSqlLineNumbers();
+      $('#sqlStatus').textContent = 'Consulta cargada. Presiona Ejecutar para ver los resultados.';
+      $('#sqlStatus').classList.remove('is-error');
+      return;
+    }
+    if (event.target.closest('#sqlRun')) await runSqlQuery();
+  };
+  $('#sqlEditor').addEventListener('input', syncSqlLineNumbers);
+  syncSqlLineNumbers();
+}
+
+function syncSqlLineNumbers() {
+  const lineCount = $('#sqlEditor').value.split('\n').length;
+  $('#sqlLines').textContent = Array.from({ length: lineCount }, (_, index) => index + 1).join('\n');
+}
+
+async function runSqlQuery() {
+  const button = $('#sqlRun');
+  const status = $('#sqlStatus');
+  const result = $('#sqlResult');
+  const query = $('#sqlEditor').value;
+  button.disabled = true;
+  status.textContent = 'Ejecutando consulta…';
+  status.classList.remove('is-error');
+  result.innerHTML = '<div class="sql-result-empty">Consultando la base de datos…</div>';
+  try {
+    const data = await api('/api/sql', { method: 'POST', body: JSON.stringify({ query }) });
+    const values = data.rows.map((row) =>
+      `<tr>${data.columns.map((column) => `<td>${escapeHtml(row[column] ?? '—')}</td>`).join('')}</tr>`
+    ).join('');
+    result.innerHTML = data.rows.length
+      ? tableMarkup(data.columns.map(escapeHtml), values, 'La consulta no devolvió filas.')
+      : '<div class="sql-result-empty">La consulta se ejecutó correctamente, pero no devolvió filas.</div>';
+    status.textContent = `${data.rows.length} fila${data.rows.length === 1 ? '' : 's'}${data.truncated ? ' · Resultado limitado a 200 filas' : ''}`;
+  } catch (error) {
+    result.innerHTML = '<div class="sql-result-empty">No se pudo completar la consulta.</div>';
+    status.textContent = error.message;
+    status.classList.add('is-error');
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function reportRows(type, rows) {

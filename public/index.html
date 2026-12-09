@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#681329">
   <title>Royal Hotel | Gestión hotelera</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
   <style>
     [hidden] { display: none !important; }
 
@@ -28,7 +28,7 @@
 
     .login-crown {
       text-align: center;
-      color: #b38a35;
+      color: #D4AF57;
       font-size: 42px;
     }
 
@@ -113,26 +113,13 @@
 
 <div id="app" hidden>
 
-  <header>
-    <div class="brandmark">♛</div>
-
-    <div class="brandcopy">
-      <h1 id="brand">Royal Hotel</h1>
-      <p id="subtitle">Sistema de gestión hotelera</p>
-    </div>
-
-    <div class="headeractions">
-      <button id="saved">◷ Archivos guardados</button>
-      <button id="backup" class="primary">＋ Crear respaldo</button>
-      <button id="logout" class="logout-button">
-        Cerrar sesión
-      </button>
-    </div>
-  </header>
-
   <div class="layout">
 
     <aside>
+      <a class="brand-lockup" href="#" aria-label="Royal Hotel, inicio" data-home>
+        <span class="brandmark">♛</span>
+        <span><strong>Royal Hotel</strong><small>Luxury stays, unforgettable moments</small></span>
+      </a>
       <div class="navtitle">ADMINISTRACIÓN</div>
       <nav id="nav"></nav>
 
@@ -143,19 +130,36 @@
       </div>
     </aside>
 
-    <main>
-      <div class="pagehead">
-        <div>
-          <span class="eyebrow">ROYAL HOTEL / ADMINISTRACIÓN</span>
-          <h2 id="viewTitle"></h2>
-          <p id="viewDesc"></p>
+    <div class="main-shell">
+      <header class="hero-banner">
+        <div class="hero-copy">
+          <span class="hero-crown">♛</span>
+          <h1 id="brand">Royal Hotel</h1>
+          <p id="subtitle">Donde el lujo se vive</p>
         </div>
 
-        <div id="toolbar" class="actions"></div>
-      </div>
+        <div class="headeractions">
+          <div class="user-chip"><span id="userAvatar">A</span><span id="userLabel">Administrador</span></div>
+          <button id="saved">◷ Respaldos</button>
+          <button id="backup" class="primary">＋ Crear respaldo</button>
+          <button id="logout" class="logout-button">Cerrar sesión</button>
+        </div>
+      </header>
 
-      <div id="content"></div>
-    </main>
+      <main>
+        <div class="pagehead">
+          <div>
+            <span class="eyebrow">ROYAL HOTEL / ADMINISTRACIÓN</span>
+            <h2 id="viewTitle"></h2>
+            <p id="viewDesc"></p>
+          </div>
+
+          <div id="toolbar" class="actions"></div>
+        </div>
+
+        <div id="content"></div>
+      </main>
+    </div>
 
   </div>
 
@@ -179,6 +183,6 @@
 
 </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

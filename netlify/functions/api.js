@@ -20,6 +20,33 @@ function passwordMatches(password, storedHash) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
+function validateSqlConsoleQuery(input) {
+  if (typeof input !== 'string' || input.length > 2000) {
+    return { error: 'La consulta debe tener menos de 2000 caracteres.' };
+  }
+  let query = input.trim();
+  if (query.endsWith(';')) query = query.slice(0, -1).trimEnd();
+  if (!/^SELECT\b/i.test(query)) {
+    return { error: 'Solo se permiten consultas SELECT de lectura.' };
+  }
+  const scan = query.replace(/'(?:''|[^'])*'/g, "''");
+  if (/[;]|--|\/\*|\*\//.test(scan)) {
+    return { error: 'No se permiten varias instrucciones ni comentarios SQL.' };
+  }
+  const sourceKeywords = [...scan.matchAll(/\b(?:FROM|JOIN)\b/gi)];
+  const sources = [...scan.matchAll(/\b(?:FROM|JOIN)\s+(?:"([^"]+)"|`([^`]+)`|\[([^\]]+)\]|([a-z_][a-z0-9_]*))/gi)];
+  const allowedTables = new Set(['guests', 'rooms', 'reservations']);
+  if (sources.length !== sourceKeywords.length ||
+      sources.some((match) => !allowedTables.has((match[1] || match[2] || match[3] || match[4]).toLowerCase()))) {
+    return { error: 'Solo puedes consultar las tablas guests, rooms y reservations.' };
+  }
+  const fromSegments = [...scan.matchAll(/\bFROM\b([\s\S]*?)(?=\bWHERE\b|\bGROUP\s+BY\b|\bHAVING\b|\bORDER\s+BY\b|\bLIMIT\b|\bUNION\b|\bEXCEPT\b|\bINTERSECT\b|$)/gi)];
+  if (fromSegments.some((match) => match[1].includes(','))) {
+    return { error: 'Relaciona las tablas con JOIN en lugar de separarlas con comas.' };
+  }
+  return { query };
+}
+
 function text(value, maxLength = 200) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
@@ -316,6 +343,18 @@ app.post('/api/logout', (req, res) => {
 });
 
 app.get('/api/me', requireAuth, (req, res) => res.json({ user: req.session.user }));
+
+app.post('/api/sql', requireAuth, allowRoles('Administrador'), asyncRoute(async (req, res) => {
+  const validated = validateSqlConsoleQuery(req.body?.query);
+  if (validated.error) return res.status(400).json({ error: validated.error });
+  const result = await execute(`SELECT * FROM (${validated.query}) AS sql_result LIMIT 201`);
+  const rows = result.rows.slice(0, 200).map((row) => ({ ...row }));
+  res.json({
+    columns: result.columns,
+    rows,
+    truncated: result.rows.length > 200
+  });
+}));
 
 app.get('/api/guests', requireAuth, allowRoles('Administrador', 'Recepcionista'), asyncRoute(async (req, res) => {
   res.json(await rows('SELECT id, document, name, phone, email, created_at FROM guests ORDER BY name COLLATE NOCASE'));

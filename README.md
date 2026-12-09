@@ -44,6 +44,7 @@ No subas `.env` al repositorio. La modalidad local original sigue disponible con
 - Roles Administrador, Recepcionista y Huésped, autorizados también en el backend.
 - CRUD de huéspedes, habitaciones, reservaciones y usuarios; búsqueda, filtros y prevención de cruces de habitación.
 - Cuatro reportes con descarga CSV, guardado JSON e impresión del navegador para PDF.
+- Consola SQL de solo lectura para administradores, limitada a huéspedes, habitaciones y reservaciones.
 - Respaldos y restauración de instantáneas lógicas JSON almacenadas en Turso.
 - Conexiones de usuario firmadas y protegidas con cookies HTTP-only.
 
