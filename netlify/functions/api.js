@@ -133,36 +133,30 @@ async function seedDemoData() {
   const seeded = await one("SELECT value FROM app_meta WHERE key = 'demo_seeded'");
   if (seeded?.value === '1') return;
 
-  const guestCount = Number((await one('SELECT COUNT(*) AS count FROM guests')).count);
-  if (guestCount === 0) {
-    const guests = [
-      ['DOC-1001', 'Valeria Montes', '555-0101', 'valeria@example.test'],
-      ['DOC-1002', 'Mateo Rivas', '555-0102', 'mateo@example.test'],
-      ['DOC-1003', 'Camila Duarte', '555-0103', 'camila@example.test'],
-      ['DOC-1004', 'Andrés Pineda', '555-0104', 'andres@example.test'],
-      ['DOC-1005', 'Sofía Beltrán', '555-0105', 'sofia@example.test']
-    ];
-    for (const guest of guests) {
-      await execute({
-        sql: 'INSERT OR IGNORE INTO guests (document, name, phone, email) VALUES (?, ?, ?, ?)',
-        args: guest
-      });
-    }
+  const guests = [
+    ['DOC-1001', 'Valeria Montes', '555-0101', 'valeria@example.test'],
+    ['DOC-1002', 'Mateo Rivas', '555-0102', 'mateo@example.test'],
+    ['DOC-1003', 'Camila Duarte', '555-0103', 'camila@example.test'],
+    ['DOC-1004', 'Andrés Pineda', '555-0104', 'andres@example.test'],
+    ['DOC-1005', 'Sofía Beltrán', '555-0105', 'sofia@example.test']
+  ];
+  for (const guest of guests) {
+    await execute({
+      sql: 'INSERT OR IGNORE INTO guests (document, name, phone, email) VALUES (?, ?, ?, ?)',
+      args: guest
+    });
   }
 
-  const roomCount = Number((await one('SELECT COUNT(*) AS count FROM rooms')).count);
-  if (roomCount === 0) {
-    const roomList = [
-      ['101', 'Individual', 72, 'Disponible'], ['102', 'Doble', 105, 'Ocupada'],
-      ['201', 'Suite', 185, 'Disponible'], ['202', 'Familiar', 160, 'Mantenimiento'],
-      ['301', 'Doble', 118, 'Disponible']
-    ];
-    for (const room of roomList) {
-      await execute({
-        sql: 'INSERT OR IGNORE INTO rooms (number, type, price, status) VALUES (?, ?, ?, ?)',
-        args: room
-      });
-    }
+  const roomList = [
+    ['101', 'Individual', 72, 'Disponible'], ['102', 'Doble', 105, 'Ocupada'],
+    ['201', 'Suite', 185, 'Disponible'], ['202', 'Familiar', 160, 'Mantenimiento'],
+    ['301', 'Doble', 118, 'Disponible']
+  ];
+  for (const room of roomList) {
+    await execute({
+      sql: 'INSERT OR IGNORE INTO rooms (number, type, price, status) VALUES (?, ?, ?, ?)',
+      args: room
+    });
   }
 
   const guestId = async (document) => {
