@@ -1,0 +1,7 @@
+{
+  "port": 3000,
+  "databasePath": "data/aplicacion.sqlite",
+  "backupDirectory": "data/respaldos",
+  "reportDirectory": "data/reportes",
+  "sessionMaxAgeHours": 8
+}

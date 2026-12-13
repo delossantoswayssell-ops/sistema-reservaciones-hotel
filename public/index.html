@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153b55">
+  <title>Hotelia | Gestión hotelera</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js?v=2" defer></script>
+</head>
+<body>
+  <main id="app">
+    <section class="login-shell" id="login-view">
+      <div class="login-card">
+        <div class="brand-mark" aria-hidden="true">H</div>
+        <p class="eyebrow">HOTELIA · GESTIÓN HOTELERA</p>
+        <h1>Bienvenido</h1>
+        <p class="muted">Inicia sesión para continuar al sistema.</p>
+        <form id="login-form" class="stack-form">
+          <label>Usuario<input name="username" autocomplete="username" required autofocus></label>
+          <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary-button wide" type="submit">Iniciar sesión</button>
+          <p class="form-error" id="login-error" role="alert"></p>
+        </form>
+      </div>
+      <p class="login-footer">Administración de estancias · Plataforma local</p>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Hotelia, inicio">
+          <span class="brand-mark small">H</span><span>Hotelia<small>OPERACIONES</small></span>
+        </a>
+        <nav id="navigation" aria-label="Navegación principal"></nav>
+        <div class="sidebar-bottom">
+          <div class="user-summary"><span class="avatar" id="avatar">U</span><span><strong id="user-name"></strong><small id="user-role"></small></span></div>
+          <button class="logout-button" id="logout-button">Cerrar sesión</button>
+        </div>
+      </aside>
+      <section class="main-panel">
+        <header class="topbar">
+          <div><p class="eyebrow" id="section-kicker">OPERACIONES</p><h1 id="page-title">Resumen</h1></div>
+          <div class="topbar-meta"><span class="status-dot"></span> Sistema local seguro</div>
+        </header>
+        <main id="content" class="content" tabindex="-1"></main>
+      </section>
+    </section>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="record-dialog" class="record-dialog"></dialog>
+  </main>
+</body>
+</html>

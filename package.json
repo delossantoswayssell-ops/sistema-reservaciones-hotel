@@ -1,0 +1,24 @@
+{
+  "name": "sistema-reservaciones-hotel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistema local de reservaciones hoteleras con roles y respaldos",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "netlify:dev": "npx netlify-cli dev"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "@libsql/client": "^0.15.15",
+    "cookie-session": "^2.1.0",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "serverless-http": "^3.2.0"
+  }
+}
