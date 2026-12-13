@@ -70,6 +70,9 @@ function configuredClient() {
 }
 
 async function execute(sql, args = []) {
+  if (typeof sql === 'object') {
+    return configuredClient().execute(sql);
+  }
   return configuredClient().execute({ sql, args });
 }
 
