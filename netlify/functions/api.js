@@ -127,105 +127,98 @@ async function initialize() {
 }
 
 async function seedDemoData() {
-  const tx = await configuredClient().transaction('write');
-  try {
-    if (await tx.execute("SELECT value FROM app_meta WHERE key = 'demo_seeded'").then((result) => result.rows.length)) {
-      await tx.commit();
-      return;
+  const seeded = await one("SELECT value FROM app_meta WHERE key = 'demo_seeded'");
+  if (seeded?.value === '1') return;
+
+  const guestCount = Number((await one('SELECT COUNT(*) AS count FROM guests')).count);
+  if (guestCount === 0) {
+    const guests = [
+      ['DOC-1001', 'Valeria Montes', '555-0101', 'valeria@example.test'],
+      ['DOC-1002', 'Mateo Rivas', '555-0102', 'mateo@example.test'],
+      ['DOC-1003', 'Camila Duarte', '555-0103', 'camila@example.test'],
+      ['DOC-1004', 'Andrés Pineda', '555-0104', 'andres@example.test'],
+      ['DOC-1005', 'Sofía Beltrán', '555-0105', 'sofia@example.test']
+    ];
+    for (const guest of guests) {
+      await execute({
+        sql: 'INSERT OR IGNORE INTO guests (document, name, phone, email) VALUES (?, ?, ?, ?)',
+        args: guest
+      });
     }
-
-    const guestCount = Number((await tx.execute('SELECT COUNT(*) AS count FROM guests')).rows[0].count);
-    if (guestCount === 0) {
-      const guests = [
-        ['DOC-1001', 'Valeria Montes', '555-0101', 'valeria@example.test'],
-        ['DOC-1002', 'Mateo Rivas', '555-0102', 'mateo@example.test'],
-        ['DOC-1003', 'Camila Duarte', '555-0103', 'camila@example.test'],
-        ['DOC-1004', 'Andrés Pineda', '555-0104', 'andres@example.test'],
-        ['DOC-1005', 'Sofía Beltrán', '555-0105', 'sofia@example.test']
-      ];
-      for (const guest of guests) {
-        await tx.execute({
-          sql: 'INSERT OR IGNORE INTO guests (document, name, phone, email) VALUES (?, ?, ?, ?)',
-          args: guest
-        });
-      }
-    }
-
-    const roomCount = Number((await tx.execute('SELECT COUNT(*) AS count FROM rooms')).rows[0].count);
-    if (roomCount === 0) {
-      const roomList = [
-        ['101', 'Individual', 72, 'Disponible'], ['102', 'Doble', 105, 'Ocupada'],
-        ['201', 'Suite', 185, 'Disponible'], ['202', 'Familiar', 160, 'Mantenimiento'],
-        ['301', 'Doble', 118, 'Disponible']
-      ];
-      for (const room of roomList) {
-        await tx.execute({
-          sql: 'INSERT OR IGNORE INTO rooms (number, type, price, status) VALUES (?, ?, ?, ?)',
-          args: room
-        });
-      }
-    }
-
-    const guestId = async (document) => {
-      const result = await tx.execute('SELECT id FROM guests WHERE document = ?', [document]);
-      return Number(result.rows[0].id);
-    };
-    const roomId = async (number) => {
-      const result = await tx.execute('SELECT id FROM rooms WHERE number = ?', [number]);
-      return Number(result.rows[0].id);
-    };
-
-    const userCount = Number((await tx.execute('SELECT COUNT(*) AS count FROM users')).rows[0].count);
-    if (userCount === 0) {
-      const initialUsers = [
-        ['admin', process.env.HOTEL_ADMIN_PASSWORD, 'Administrador', null],
-        ['recepcion', process.env.HOTEL_RECEPTION_PASSWORD, 'Recepcionista', null],
-        ['huesped', process.env.HOTEL_GUEST_PASSWORD, 'Huésped', await guestId('DOC-1001')]
-      ];
-      if (initialUsers.some((user) => typeof user[1] !== 'string' || user[1].length < 12)) {
-        throw new Error('Configura HOTEL_ADMIN_PASSWORD, HOTEL_RECEPTION_PASSWORD y HOTEL_GUEST_PASSWORD con al menos 12 caracteres.');
-      }
-      for (const [username, password, role, linkedGuest] of initialUsers) {
-        await tx.execute({
-          sql: 'INSERT OR IGNORE INTO users (username, password_hash, role, guest_id) VALUES (?, ?, ?, ?)',
-          args: [username, passwordHash(password), role, linkedGuest]
-        });
-      }
-    }
-
-    const reservationCount = Number((await tx.execute('SELECT COUNT(*) AS count FROM reservations')).rows[0].count);
-    if (reservationCount === 0) {
-      const today = new Date();
-      const offsetDate = (offset) => {
-        const date = new Date(today);
-        date.setDate(date.getDate() + offset);
-        return date.toISOString().slice(0, 10);
-      };
-      const demoReservations = [
-        ['DOC-1001', '101', -35, -32, 'Finalizada', 'Salida temprana solicitada'],
-        ['DOC-1002', '102', -2, 2, 'En curso', 'Llegada después de las 18:00'],
-        ['DOC-1003', '201', 4, 8, 'Confirmada', 'Cuna solicitada'],
-        ['DOC-1004', '301', 8, 11, 'Confirmada', ''],
-        ['DOC-1005', '101', 13, 16, 'Confirmada', ''],
-        ['DOC-1001', '202', -60, -57, 'Cancelada', 'Cancelación por cambio de planes'],
-        ['DOC-1003', '102', -20, -17, 'Finalizada', ''],
-        ['DOC-1004', '201', 20, 23, 'Confirmada', 'Celebración especial']
-      ];
-      for (const [document, number, start, end, status, notes] of demoReservations) {
-        await tx.execute({
-          sql: `INSERT INTO reservations (guest_id, room_id, check_in, check_out, status, notes)
-                VALUES (?, ?, ?, ?, ?, ?)`,
-          args: [await guestId(document), await roomId(number), offsetDate(start), offsetDate(end), status, notes]
-        });
-      }
-    }
-
-    await tx.execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('demo_seeded', '1')");
-    await tx.commit();
-  } catch (error) {
-    await tx.rollback();
-    throw error;
   }
+
+  const roomCount = Number((await one('SELECT COUNT(*) AS count FROM rooms')).count);
+  if (roomCount === 0) {
+    const roomList = [
+      ['101', 'Individual', 72, 'Disponible'], ['102', 'Doble', 105, 'Ocupada'],
+      ['201', 'Suite', 185, 'Disponible'], ['202', 'Familiar', 160, 'Mantenimiento'],
+      ['301', 'Doble', 118, 'Disponible']
+    ];
+    for (const room of roomList) {
+      await execute({
+        sql: 'INSERT OR IGNORE INTO rooms (number, type, price, status) VALUES (?, ?, ?, ?)',
+        args: room
+      });
+    }
+  }
+
+  const guestId = async (document) => {
+    const guest = await one('SELECT id FROM guests WHERE document = ?', [document]);
+    if (!guest) throw new Error(`No se encontró el huésped de demostración ${document}.`);
+    return Number(guest.id);
+  };
+  const roomId = async (number) => {
+    const room = await one('SELECT id FROM rooms WHERE number = ?', [number]);
+    if (!room) throw new Error(`No se encontró la habitación de demostración ${number}.`);
+    return Number(room.id);
+  };
+
+  const userCount = Number((await one('SELECT COUNT(*) AS count FROM users')).count);
+  if (userCount === 0) {
+    const initialUsers = [
+      ['admin', process.env.HOTEL_ADMIN_PASSWORD, 'Administrador', null],
+      ['recepcion', process.env.HOTEL_RECEPTION_PASSWORD, 'Recepcionista', null],
+      ['huesped', process.env.HOTEL_GUEST_PASSWORD, 'Huésped', await guestId('DOC-1001')]
+    ];
+    if (initialUsers.some((user) => typeof user[1] !== 'string' || user[1].length < 12)) {
+      throw new Error('Configura HOTEL_ADMIN_PASSWORD, HOTEL_RECEPTION_PASSWORD y HOTEL_GUEST_PASSWORD con al menos 12 caracteres.');
+    }
+    for (const [username, password, role, linkedGuest] of initialUsers) {
+      await execute({
+        sql: 'INSERT OR IGNORE INTO users (username, password_hash, role, guest_id) VALUES (?, ?, ?, ?)',
+        args: [username, passwordHash(password), role, linkedGuest]
+      });
+    }
+  }
+
+  const reservationCount = Number((await one('SELECT COUNT(*) AS count FROM reservations')).count);
+  if (reservationCount === 0) {
+    const today = new Date();
+    const offsetDate = (offset) => {
+      const date = new Date(today);
+      date.setDate(date.getDate() + offset);
+      return date.toISOString().slice(0, 10);
+    };
+    const demoReservations = [
+      ['DOC-1001', '101', -35, -32, 'Finalizada', 'Salida temprana solicitada'],
+      ['DOC-1002', '102', -2, 2, 'En curso', 'Llegada después de las 18:00'],
+      ['DOC-1003', '201', 4, 8, 'Confirmada', 'Cuna solicitada'],
+      ['DOC-1004', '301', 8, 11, 'Confirmada', ''],
+      ['DOC-1005', '101', 13, 16, 'Confirmada', ''],
+      ['DOC-1001', '202', -60, -57, 'Cancelada', 'Cancelación por cambio de planes'],
+      ['DOC-1003', '102', -20, -17, 'Finalizada', ''],
+      ['DOC-1004', '201', 20, 23, 'Confirmada', 'Celebración especial']
+    ];
+    for (const [document, number, start, end, status, notes] of demoReservations) {
+      await execute({
+        sql: `INSERT INTO reservations (guest_id, room_id, check_in, check_out, status, notes)
+              VALUES (?, ?, ?, ?, ?, ?)`,
+        args: [await guestId(document), await roomId(number), offsetDate(start), offsetDate(end), status, notes]
+      });
+    }
+  }
+
+  await execute("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('demo_seeded', '1')");
 }
 
 function ensureInitialized() {
